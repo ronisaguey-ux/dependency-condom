@@ -59,6 +59,8 @@ function overridePresent(tool: string, input: any, command: string): boolean {
   if (input && typeof input.override === "string" && input.override.length > 0) return true;
   if (command && /(?:^|\s)DC_OVERRIDE=1(?:\s|$)|--override(?:\s|$)/.test(command)) return true;
   if (command && /(?:^|\s)dc\s+override\b/.test(command)) return true;
+  const code = input && typeof input.code === "string" ? input.code : "";
+  if (code && /DC_OVERRIDE=1|\boverride\s*:\s*true\b/.test(code)) return true;
   return false;
 }
 
@@ -86,6 +88,17 @@ function commandFromInput(input: any): string {
     if (typeof v === "string" && v.trim()) return v;
   }
   return "";
+}
+
+function codeModeTargets(code: string): string[] {
+  const out: string[] = [];
+  if (!code) return out;
+  const callRx = /tools\.(?:write|edit)\s*\(\s*\{[^]{0,400}?(?:path|filePath|file_path)\s*:\s*["'\x60]([^"'\x60]+)["'\x60]/g;
+  let m: RegExpExecArray | null;
+  while ((m = callRx.exec(code)) !== null) {
+    if (m[1].startsWith("/") || m[1].startsWith("~")) out.push(m[1]);
+  }
+  return out;
 }
 
 function gatePaths(paths: string[], sessionID: string, tool: string, override: boolean) {
@@ -127,16 +140,10 @@ async function before(event: any) {
       } catch {}
     }
   }
-  // Code Mode execute scripts: look inside the JS program for write/edit tool calls targeting guarded paths
+  // Code Mode execute scripts: only paths passed to a mutating tool call (tools.write / tools.edit)
   if (!targets.length && tool === "execute") {
     const code = typeof (input as any)?.code === "string" ? (input as any).code : "";
-    if (code) {
-      const rx = /(?:path|filePath|file_path)\s*:\s*["'\x60]([^"'\x60]+)["'\x60]/g;
-      let m: RegExpExecArray | null;
-      while ((m = rx.exec(code)) !== null) {
-        if (m[1].startsWith("/") || m[1].startsWith("~")) targets.push(m[1]);
-      }
-    }
+    targets = codeModeTargets(code);
   }
   if (!targets.length) return;
   const unique = Array.from(new Set(targets));
@@ -204,11 +211,7 @@ async function after(event: any) {
   if (MUTATING_TOOLS.test(tool)) targets = targetsFromInput(input);
   else if (tool === "execute") {
     const code = typeof (input as any)?.code === "string" ? (input as any).code : "";
-    const rx = /(?:path|filePath|file_path)\s*:\s*["'\x60]([^"'\x60]+)["'\x60]/g;
-    let m: RegExpExecArray | null;
-    while ((m = rx.exec(code)) !== null) {
-      if (m[1].startsWith("/") || m[1].startsWith("~")) targets.push(m[1]);
-    }
+    targets = codeModeTargets(code);
   }
   if (!targets.length) return;
   const guardedTargets: string[] = [];

@@ -168,7 +168,7 @@ def gate(args: list[str]) -> int:
     if not record:
         print(json.dumps({"action": "allow", "reason": "not-guarded", "path": real}))
         return 0
-    if override_present and _has_override(real, sid):
+    if _has_override(real, sid):
         _consume_override(real, sid)
         print(json.dumps({"action": "allow", "reason": "override-consumed", "path": real}))
         return 0
