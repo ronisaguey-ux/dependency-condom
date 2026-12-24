@@ -1,0 +1,6 @@
+[Unit]
+Description=dependency-condom incremental hub scan
+
+[Service]
+Type=oneshot
+ExecStart=/home/roni-saguey/.local/bin/dc scan
