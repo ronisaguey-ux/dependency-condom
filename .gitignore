@@ -1,0 +1,15 @@
+__pycache__/
+*.pyc
+.venv/
+*.egg-info/
+*.bak
+*.tmp
+*.log
+.env
+*.env
+*_opencode.env
+secrets/
+keys/
+*.key
+*.pem
+cookies*
