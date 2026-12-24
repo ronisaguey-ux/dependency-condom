@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+set -euo pipefail
+SELF="$(readlink -f "$0")"
+HERE="$(cd "$(dirname "$SELF")/.." && pwd)"
+exec python3 -S "$HERE/dependency-condom.py" "$@"
